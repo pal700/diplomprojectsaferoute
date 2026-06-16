@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>SafeRoute Kids — Almaty</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style12.css"/>
+
+</head>
+<body>
+
+<!-- ═══════════════════════ LOGIN ═══════════════════════ -->
+<div id="s-login">
+  <div class="ln-brand">
+    <div class="ln-shield">🛡️</div>
+    <div class="ln-title" id="lt-title">SafeRoute Kids</div>
+    <div class="ln-tagline" id="lt-tag">Almaty — Safe School Routes</div>
+  </div>
+
+  <div class="ln-roles">
+    <div class="ln-role sel" id="r-child" onclick="selRole('child')">
+      <span class="ln-role-ico">🧒</span>
+      <div class="ln-role-nm" id="lt-child-nm">Child</div>
+      <div class="ln-role-ds" id="lt-child-ds">Navigate safely to school</div>
+    </div>
+    <div class="ln-role" id="r-parent" onclick="selRole('parent')">
+      <span class="ln-role-ico">👨‍👩‍👧</span>
+      <div class="ln-role-nm" id="lt-parent-nm">Parent</div>
+      <div class="ln-role-ds" id="lt-parent-ds">Track your child's journey</div>
+    </div>
+  </div>
+
+  <!-- Saved accounts (auto-shown when any exist) -->
+  <div class="ln-saved" id="ln-saved" style="display:none">
+    <div class="ln-saved-lbl">
+      <span>Saved accounts</span>
+      <span class="ln-saved-clear" onclick="clearAllAccts()">Clear all</span>
+    </div>
+    <div id="ln-saved-list"></div>
+  </div>
+
+  <div class="ln-form">
+    <div class="ln-field">
+      <label id="lt-nl">Your Name</label>
+      <input type="text" id="ln-name" placeholder="Enter your name"/>
+    </div>
+    <div class="ln-field">
+      <label id="lt-pl">PIN (4 digits)</label>
+      <input type="password" id="ln-pass" placeholder="••••" maxlength="4"/>
+    </div>
+    <button class="ln-btn" onclick="doLogin()" id="lt-btn">Enter App →</button>
+    <div class="ln-hint" id="lt-hint">New name = new account · Existing name = sign in with PIN</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ APP ═══════════════════════ -->
+<div id="s-app">
+
+  <!-- ══ MOBILE 2GIS-STYLE UI (shown only on mobile ≤700px) ══ -->
+  <div id="mob-ui">
+    <!-- Top bar -->
+    <div id="mob-topbar">
+      <div></div>
+      <div id="mob-layers-btn" onclick="cycleLayer()" title="Map style">🗺️</div>
+    </div>
+    <!-- Map controls (right) -->
+    <div id="mob-mapctrl">
+      <div class="mob-ctrl-grp">
+        <div class="mob-ctrl-b" onclick="map.zoomIn()">+</div>
+        <div class="mob-ctrl-b" onclick="map.zoomOut()">−</div>
+      </div>
+      <div class="mob-loc-btn" onclick="locateMe()">📍</div>
+      <div class="mob-cmp-btn">🧭</div>
+    </div>
+    <!-- Weather chip -->
+    <div id="mob-weather-chip" onclick="openMobPanel('weather')">
+      <span id="mob-w-ico">🌤️</span>
+      <span id="mob-w-tmp">—°</span>
+    </div>
+    <!-- Bottom bar -->
+    <div id="mob-bottom">
+      <div id="mob-quick"></div>
+      <div id="mob-searchbar" onclick="openMobPanel('route')">
+        <svg width="16" height="16" fill="none" stroke="#94a3b8" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span id="mob-searchbar-lbl">Search or build a route…</span>
+        <span onclick="event.stopPropagation();openMobPanel('profile')" style="font-size:18px;color:#94a3b8;cursor:pointer;padding:4px">☰</span>
+      </div>
+      <div id="mob-nav">
+        <button class="mob-nb on" data-tab="search" onclick="mobNav('search')"><span class="mob-nb-ico">🔍</span>Search</button>
+        <button class="mob-nb" data-tab="route" onclick="mobNav('route')"><span class="mob-nb-ico">🚶</span>Route</button>
+        <button class="mob-nb" data-tab="buses" onclick="mobNav('buses')"><span class="mob-nb-ico">🚌</span>Buses</button>
+        <button class="mob-nb" data-tab="alerts" onclick="mobNav('alerts')"><span class="mob-nb-ico">🔔</span>Alerts</button>
+        <button class="mob-nb" data-tab="profile" onclick="mobNav('profile')"><span class="mob-nb-ico">👤</span>Me</button>
+      </div>
+    </div>
+    <!-- Slide-up panel -->
+    <div id="mob-panel">
+      <div id="mob-ph" onclick="closeMobPanel()"><div id="mob-ph-pill"></div></div>
+      <div id="mob-phdr">
+        <div id="mob-ptitle">Route</div>
+        <button id="mob-pclose" onclick="closeMobPanel()">✕</button>
+      </div>
+      <div id="mob-pbody"></div>
+    </div>
+    <!-- Backdrop -->
+    <div id="mob-bkdrop" onclick="closeMobPanel()"></div>
+  </div>
+
+  <!-- SIDEBAR (desktop only – hidden on mobile via CSS) -->
+  <div id="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <div class="sb-ico">🛡️</div>
+        <div>
+          <div class="sb-t1" id="sb-title">SafeRoute Kids</div>
+          <div class="sb-t2" id="sb-sub">Almaty</div>
+        </div>
+      </div>
+      <div class="sb-acts">
+        <div class="ib" onclick="openAlertModal()" title="Report alert">🚨</div>
+        <div class="ib" onclick="openSettings()" title="Settings">⚙️</div>
+      </div>
+    </div>
+
+    <div class="sb-scroll" id="sb-body">
+
+      <!-- User chip -->
+      <div class="uchip">
+        <div class="uav" id="u-av">🧒</div>
+        <div>
+          <div class="unm" id="u-nm">—</div>
+          <div class="url" id="u-rl">Child Mode</div>
+        </div>
+        <button class="sout" onclick="signOut()" id="t-so">Sign out</button>
+      </div>
+
+      <!-- ═══ CHILD CONTENT ═══ -->
+      <div id="ch-cnt">
+
+        <!-- GPS Status -->
+        <div class="slbl" id="t-gps-lbl">GPS Tracker</div>
+        <div class="gpsbox off" id="gps-box">
+          <div class="gpsdot"></div>
+          <div class="gpsinf">
+            <div class="gpsst" id="gps-st">GPS Off</div>
+            <div class="gpsc" id="gps-co">Start a journey to activate</div>
+          </div>
+          <div style="font-size:17px;cursor:pointer;flex-shrink:0" onclick="toggleGPS()" id="gps-tog">📡</div>
+        </div>
+        <button class="sos-btn" onclick="triggerSOS()">🚨 SOS</button>
+        <button class="safe-companion-btn" onclick="startSafeCompanion()">Start Safe Walk</button>
+
+        <!-- Weather -->
+        <div class="wstrip" id="w-strip">
+          <div class="wico" id="w-ico">🌤️</div>
+          <div class="wtmp" id="w-tmp">—°</div>
+          <div class="wdtl"><div id="w-dsc">Loading...</div><div id="w-wnd">Wind —</div></div>
+        </div>
+
+        <!-- Route Planner -->
+        <div class="slbl" id="t-rp-lbl">Route Planner</div>
+        <div class="scard">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin-bottom:6px" id="t-from">FROM</div>
+          <div class="sinp">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="from-inp" placeholder="Search address..." oninput="onFrom(this.value)" autocomplete="off"/>
+          </div>
+          <div id="from-dd"></div>
+          <div style="display:flex;gap:6px;margin-bottom:12px">
+            <button onclick="useMyLoc()" style="flex:1;padding:7px 8px;border-radius:8px;font-size:11.5px;font-weight:700;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);cursor:pointer;transition:all .18s" id="t-uml" onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--border)'">📍 My Location</button>
+            <button onclick="pickMap()" style="flex:1;padding:7px 8px;border-radius:8px;font-size:11.5px;font-weight:700;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);cursor:pointer;transition:all .18s" id="t-pm" onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--border)'">🗺 Pick on Map</button>
+          </div>
+          <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin-bottom:6px" id="t-to">TO</div>
+          <div id="school-list"></div>
+        </div>
+
+        <!-- Bus Info Button -->
+        <button id="t-bus-btn-ch" onclick="openBusInfo()" style="width:100%;padding:12px;border-radius:12px;font-size:13.5px;font-weight:800;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;box-shadow:0 6px 18px rgba(217,119,6,.32);cursor:pointer;margin-bottom:11px;transition:all .22s;letter-spacing:-.1px" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 10px 24px rgba(217,119,6,.42)'" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 18px rgba(217,119,6,.32)'">🚌 Bus & Transport Info</button>
+
+        <!-- Route Info (hidden until route found) -->
+        <div id="ri-panel" style="display:none">
+          <div class="slbl" id="t-ri-lbl">Route Info</div>
+          <div class="sgrid">
+            <div class="sbox"><div class="sval" id="ri-dist">—</div><div class="slb" id="t-dist">Distance</div></div>
+            <div class="sbox"><div class="sval" id="ri-time">—</div><div class="slb" id="t-wt">Walk time</div></div>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:10px" id="ri-2gis"></div>
+
+          <div id="safety-score-panel"></div>
+
+          <div class="slbl" id="t-nav-lbl">Realtime Navigator</div>
+          <div id="nav-panel" class="nav-panel"></div>
+
+          <div class="slbl" id="t-live-lbl">Live transit</div>
+          <div id="bus-rec-panel" class="bus-rec-panel"></div>
+
+          <div class="slbl" id="t-trf-lbl">Traffic &amp; Safety</div>
+          <div id="trf-panel"></div>
+
+          <div id="route-update-panel"></div>
+
+          <button class="jbtn" id="j-btn" onclick="toggleJourney()">🚶 Start Journey</button>
+          <button onclick="clearRoute()" style="width:100%;padding:10px;border-radius:10px;font-size:13px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);cursor:pointer;margin-bottom:8px;transition:all .18s" id="t-cr" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--muted)'">✕ Clear Route</button>
+        </div>
+
+        <!-- Family Link -->
+        <div class="slbl" id="t-fl-lbl">Family Link</div>
+        <div class="scard" id="fl-child"></div>
+
+        <!-- Alerts -->
+        <div class="slbl" id="t-alr-lbl">Active Alerts</div>
+        <div id="alr-child"></div>
+
+      </div><!-- /ch-cnt -->
+
+      <!-- ═══ PARENT CONTENT ═══ -->
+      <div id="pa-cnt" style="display:none">
+
+        <!-- Child Tracker -->
+        <div class="slbl" id="t-ct-lbl">Child Tracker</div>
+        <div class="ctcard">
+          <div class="cthead">
+            <div class="ctav" id="ct-av">🧒</div>
+            <div>
+              <div class="ctnm" id="ct-nm">No linked child</div>
+              <div class="ctchip cs-home" id="ct-chip">⚫ Offline</div>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+              <div style="font-size:10px;color:rgba(255,255,255,.5);margin-bottom:3px" id="t-ls">Last seen</div>
+              <div style="font-size:12px;font-weight:700;color:#fff" id="ct-lu">—</div>
+            </div>
+          </div>
+          <div class="ctbody">
+            <div style="font-size:12px;color:var(--text-2);font-weight:600" id="t-rp">Route progress</div>
+            <div class="progbar"><div class="progfill" id="ct-prog" style="width:0%"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:10px">
+              <span id="t-from-lbl">Home</span><span id="t-to-lbl">School</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-2);line-height:2">
+              <span id="t-spd-lbl">Speed: </span><strong id="ct-spd">—</strong><br>
+              <span id="t-loc-lbl">Location: </span><strong id="ct-loc" style="font-size:11px">—</strong>
+            </div>
+            <div id="parent-safety-status"></div>
+            <button onclick="flyChild()" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;font-size:13px;font-weight:800;background:var(--blue);color:#fff;cursor:pointer;border:none;box-shadow:0 4px 14px rgba(37,99,235,.3);transition:all .18s" id="t-fc">📍 Show on Map</button>
+          </div>
+        </div>
+
+        <!-- Weather parent -->
+        <div class="wstrip" id="wp-strip">
+          <div class="wico" id="wp-ico">🌤️</div>
+          <div class="wtmp" id="wp-tmp">—°</div>
+          <div class="wdtl"><div id="wp-dsc">Loading...</div><div id="wp-wnd">Wind —</div></div>
+        </div>
+
+        <!-- Bus Info Button (Parent) -->
+        <button id="t-bus-btn-pa" onclick="openBusInfo()" style="width:100%;padding:12px;border-radius:12px;font-size:13.5px;font-weight:800;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;box-shadow:0 6px 18px rgba(217,119,6,.32);cursor:pointer;margin-bottom:11px;transition:all .22s;letter-spacing:-.1px" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 10px 24px rgba(217,119,6,.42)'" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 18px rgba(217,119,6,.32)'">🚌 Bus & Transport Info</button>
+
+        <!-- Overview -->
+        <div class="slbl" id="t-ov-lbl">Overview</div>
+        <div class="sgrid">
+          <div class="sbox"><div class="sval" id="school-count">44</div><div class="slb" id="t-scl-stat">Schools &amp; Colleges</div></div>
+          <div class="sbox"><div class="sval" id="p-alr-cnt">0</div><div class="slb" id="t-alr-stat">Active Alerts</div></div>
+        </div>
+
+        <!-- Family Link parent -->
+        <div class="slbl" id="t-fl-p-lbl">Family Link</div>
+        <div class="scard" id="fl-parent"></div>
+
+        <!-- Alerts parent -->
+        <div class="slbl" id="t-alr-p-lbl">Active Alerts</div>
+        <div id="alr-parent"></div>
+
+      </div><!-- /pa-cnt -->
+
+    </div><!-- /sb-body -->
+  </div><!-- /sidebar -->
+
+  <!-- MAP -->
+  <div id="map-area">
+    <div id="map"></div>
+
+    <!-- Zoom + controls (right side) -->
+    <div class="mzoom">
+      <div class="mcg">
+        <div class="mcb" onclick="map.zoomIn()">+</div>
+        <div class="mcb" onclick="map.zoomOut()">−</div>
+      </div>
+      <div class="mc" onclick="cycleLayer()" id="layer-mc" title="Map style">🗺️</div>
+      <div class="mc" onclick="openAlertModal()" title="Report alert">🚨</div>
+    </div>
+
+    <!-- Locate -->
+    <div class="mlocate" onclick="locateMe()" id="loc-btn" title="My location">📍</div>
+
+    <!-- Compass -->
+    <div class="mcompass" title="North">🧭</div>
+  </div>
+
+</div><!-- /s-app -->
+
+<!-- SETTINGS -->
+<div id="settings">
+  <div class="sov" onclick="closeSettings()"></div>
+  <div class="sdrawer">
+    <div class="dhead">
+      <div class="dtitle" id="t-settings">Settings</div>
+      <div class="dclose" onclick="closeSettings()">✕</div>
+    </div>
+    <div class="dbody">
+
+      <div class="dsec" id="t-app-sec">Appearance</div>
+      <div class="drow">
+        <div><div class="drl" id="t-dm">Dark Mode</div><div class="drls" id="t-dm-s">Switch to dark theme</div></div>
+        <div class="tgl" id="dm-tgl" onclick="toggleDark()"></div>
+      </div>
+
+      <div class="dsec" id="t-lng-sec">Language</div>
+      <div class="drow" style="flex-direction:column;align-items:flex-start;gap:10px">
+        <div class="drl" id="t-lng-lbl">Select Language</div>
+        <div class="lpopts">
+          <div class="lpopt on" data-l="en" onclick="setLang('en')">EN</div>
+          <div class="lpopt" data-l="ru" onclick="setLang('ru')">RU</div>
+          <div class="lpopt" data-l="kk" onclick="setLang('kk')">ҚАЗ</div>
+        </div>
+      </div>
+
+      <div class="dsec" id="t-map-sec">Map</div>
+      <div class="drow">
+        <div><div class="drl" id="t-sz">School Zones</div><div class="drls" id="t-sz-s">Highlight safety areas on map</div></div>
+        <div class="tgl on" id="sz-tgl" onclick="toggleZones()"></div>
+      </div>
+      <div class="drow">
+        <div><div class="drl" id="t-tf">Traffic Warnings</div><div class="drls" id="t-tf-s">Show rush hour & traffic info</div></div>
+        <div class="tgl on" id="tf-tgl" onclick="toggleTrafficWarn()"></div>
+      </div>
+
+      <div class="dsec">Sync (cross-device)</div>
+      <div class="drow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div>
+          <div class="drl">Supabase Sync</div>
+          <div class="drls">Paste your Supabase Project URL and anon public key to share location between devices. Leave empty for same-browser only.</div>
+        </div>
+        <input type="text" id="sync-url-inp" placeholder="https://your-project.supabase.co"
+               style="width:100%;padding:9px 11px;font-size:11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-family:'Courier New',monospace;outline:none"/>
+        <input type="text" id="sync-key-inp" placeholder="Supabase anon public key"
+               style="width:100%;padding:9px 11px;font-size:11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-family:'Courier New',monospace;outline:none"/>
+        <button onclick="saveSyncUrl()"
+                style="padding:9px;border-radius:8px;font-size:12.5px;font-weight:800;background:var(--blue);color:#fff;border:none;cursor:pointer;font-family:inherit">Save & Test Supabase</button>
+        <div id="sync-status" style="font-size:11px;color:var(--muted);min-height:14px"></div>
+        <a href="https://supabase.com/dashboard/projects" target="_blank"
+           style="font-size:11px;color:var(--blue);text-decoration:none">↗ Open Supabase dashboard</a>
+      </div>
+
+      <div class="dsec">About</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.9">
+        SafeRoute Kids v3.0<br>
+        Built for Almaty, Kazakhstan<br>
+        GPS · Routing · Safety · Live Tracking
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Modal -->
+<div class="movl" id="alr-modal">
+  <div class="mbox">
+    <span class="mcls" onclick="closeAlertModal()">✕</span>
+    <div class="mtit" id="t-rep">Report Alert</div>
+    <div class="atgrid">
+      <div class="atbtn" data-t="accident"  onclick="selAt(this)"><span class="atio">🚗</span>Accident</div>
+      <div class="atbtn" data-t="hazard"    onclick="selAt(this)"><span class="atio">⚠️</span>Road Hazard</div>
+      <div class="atbtn" data-t="police"    onclick="selAt(this)"><span class="atio">👮</span>Police</div>
+      <div class="atbtn" data-t="suspicious" onclick="selAt(this)"><span class="atio">👀</span>Suspicious</div>
+      <div class="atbtn" data-t="blocked"   onclick="selAt(this)"><span class="atio">🚫</span>Blocked Road</div>
+      <div class="atbtn" data-t="construction" onclick="selAt(this)"><span class="atio">🚧</span>Construction</div>
+    </div>
+    <div class="alert-place-card">
+      <div id="alert-place-summary">📍 Alert location: map center</div>
+      <div class="alert-place-actions">
+        <button onclick="useAlertCenter()">Use map center</button>
+        <button onclick="useAlertGps()">Use my GPS</button>
+        <button onclick="pickAlertPlace()">Pick on map</button>
+      </div>
+    </div>
+    <label class="alert-photo-btn">
+      📷 <span id="t-alert-photo">Add photo</span>
+      <input type="file" id="alert-photo-input" accept="image/*" capture="environment" onchange="handleAlertPhoto(this.files)">
+    </label>
+    <div id="alert-photo-preview"></div>
+    <button class="msub" onclick="submitAlert()" id="t-sub">Submit Alert</button>
+  </div>
+</div>
+
+<!-- Bus Info Modal -->
+<div class="movl" id="bus-modal">
+  <div class="mbox bus-modal-box" style="max-width:min(980px,calc(100vw - 24px));max-height:86vh;display:flex;flex-direction:column;overflow:hidden;padding:20px 20px 16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-shrink:0">
+      <div class="mtit" id="t-bus-ttl" style="margin:0">🚌 Bus & Transport Info</div>
+      <span class="mcls" style="float:none;font-size:18px" onclick="closeBusInfo()">✕</span>
+    </div>
+    <div class="btabs" style="flex-shrink:0">
+      <button class="btab on" id="btab-live" onclick="switchBusTab('live')">🛰️ CityBus Live</button>
+      <button class="btab" id="btab-sch" onclick="switchBusTab('school')">🏫 School Buses</button>
+    </div>
+    <div class="bus-search-wrap">
+      <input id="bus-search" type="text" placeholder="Search bus number, district, stop, or school…" oninput="filterBusList(this.value)"/>
+    </div>
+    <div id="bus-content" style="overflow-y:auto;flex:1;padding-right:2px"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script12.js"></script>
+
+</body>
+</html>
